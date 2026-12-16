@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIGED — Visor de Caja | SEDES Santa Cruz</title>
+  <style>
+    :root {
+      --verde: #1b5e3a;
+      --verde-oscuro: #13442a;
+      --verde-suave: #e9f5ee;
+      --fondo: #f3f6f4;
+      --superficie: #ffffff;
+      --tinta: #18221d;
+      --muted: #5a6861;
+      --borde: #dce3df;
+      --activo-bg: #e7f6ed;
+      --activo-fg: #15663a;
+      --baja-bg: #fef3e2;
+      --baja-fg: #b45309;
+      --fall-bg: #eef0f3;
+      --fall-fg: #475569;
+      --sombra: 0 2px 10px rgba(19, 68, 42, 0.07);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--fondo);
+      color: var(--tinta);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding: 16px 12px 36px;
+    }
+    .app { max-width: 520px; margin: 0 auto; }
+    .demo-banner {
+      background: #fff8e6;
+      border: 1px solid #f2d58a;
+      color: #7c5206;
+      font-size: 12.5px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .demo-banner.hidden { display: none; }
+    .header-card {
+      background: linear-gradient(135deg, var(--verde) 0%, var(--verde-oscuro) 100%);
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 18px 18px 16px;
+      box-shadow: 0 8px 24px rgba(27, 94, 58, 0.18);
+      margin-bottom: 14px;
+    }
+    .inst-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .inst-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.14); padding: 4px 10px; border-radius: 999px;
+    }
+    .caja-pill {
+      font-size: 12px; font-weight: 700; background: #ffffff; color: var(--verde-oscuro);
+      padding: 4px 11px; border-radius: 999px; white-space: nowrap;
+    }
+    .asoc-title { font-size: 20px; font-weight: 800; letter-spacing: -0.2px; line-height: 1.2; margin-bottom: 6px; }
+    .meta-line { font-size: 13px; color: rgba(255, 255, 255, 0.88); display: flex; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 14px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .kpi-box {
+      background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px; padding: 8px 6px; text-align: center;
+    }
+    .kpi-num { font-size: 18px; font-weight: 800; line-height: 1.1; }
+    .kpi-lbl { font-size: 10.5px; opacity: 0.9; margin-top: 2px; }
+    .controls-card {
+      background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px;
+      padding: 12px; box-shadow: var(--sombra); margin-bottom: 14px;
+      position: sticky; top: 8px; z-index: 10;
+    }
+    .search-wrap { position: relative; margin-bottom: 10px; }
+    .search-icon {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      width: 17px; height: 17px; color: var(--muted); pointer-events: none;
+    }
+    .search-input {
+      width: 100%; padding: 11px 36px 11px 38px; border: 1.5px solid var(--borde);
+      border-radius: 12px; font-size: 14.5px; color: var(--tinta); background: #fafcfb;
+      outline: none; transition: border-color 0.15s, background 0.15s;
+    }
+    .search-input:focus { border-color: var(--verde); background: #ffffff; }
+    .clear-btn {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      border: none; background: #e5ebe8; color: var(--tinta); width: 24px; height: 24px;
+      border-radius: 999px; font-size: 14px; font-weight: 700; cursor: pointer;
+      display: none; align-items: center; justify-content: center;
+    }
+    .clear-btn.visible { display: inline-flex; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--borde); background: #ffffff; color: var(--muted);
+      font-size: 12.5px; font-weight: 600; padding: 6px 11px; border-radius: 999px;
+      cursor: pointer; white-space: nowrap; transition: all 0.15s;
+    }
+    .chip.active { background: var(--verde); border-color: var(--verde); color: #ffffff; }
+    .results-meta {
+      font-size: 12.5px; color: var(--muted); margin: 0 4px 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .card {
+      background: var(--superficie); border: 1px solid var(--borde); border-left: 4px solid var(--verde);
+      border-radius: 14px; padding: 13px 14px; box-shadow: var(--sombra);
+    }
+    .card.estado-BAJA { border-left-color: #d97706; }
+    .card.estado-FALLECIDO { border-left-color: #64748b; background: #fbfcfd; }
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .card-name { font-size: 15px; font-weight: 700; color: var(--tinta); line-height: 1.25; }
+    .card-num { color: var(--muted); font-weight: 600; margin-right: 4px; }
+    .status-badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
+    .status-ACTIVO { background: var(--activo-bg); color: var(--activo-fg); }
+    .status-BAJA { background: var(--baja-bg); color: var(--baja-fg); }
+    .status-FALLECIDO { background: var(--fall-bg); color: var(--fall-fg); }
+    .card-ci-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+    .ci-text { font-size: 13px; font-weight: 600; color: #2f3e36; font-variant-numeric: tabular-nums; }
+    .copy-ci-btn {
+      border: 1px solid var(--borde); background: #f8faf9; color: var(--verde-oscuro);
+      font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 8px; cursor: pointer;
+    }
+    .prof-box { background: #f5f9f6; border: 1px solid #e1ece5; border-radius: 10px; padding: 7px 10px; font-size: 13px; }
+    .prof-title { font-weight: 700; color: var(--verde-oscuro); }
+    .prof-esp { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+    .empty-state {
+      text-align: center; padding: 34px 16px; background: var(--superficie);
+      border: 1px dashed var(--borde); border-radius: 14px; color: var(--muted); font-size: 14px;
+    }
+    .footer-privacy {
+      margin-top: 18px; text-align: center; font-size: 11.5px; color: var(--muted);
+      padding: 10px 12px; background: rgba(255, 255, 255, 0.7); border: 1px solid var(--borde); border-radius: 12px;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(20px);
+      background: #18221d; color: #ffffff; font-size: 13px; font-weight: 600;
+      padding: 9px 16px; border-radius: 999px; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="demoBanner" class="demo-banner hidden">
+      <span>ℹ️</span>
+      <span id="demoBannerText"></span>
+    </div>
+
+    <header class="header-card">
+      <div class="inst-row">
+        <span class="inst-badge">SEDES Santa Cruz · Med. Tradicional</span>
+        <span id="cajaBadge" class="caja-pill">CAJA 01</span>
+      </div>
+      <h1 id="asocTitle" class="asoc-title">Cargando caja...</h1>
+      <div class="meta-line">
+        <span id="estanteTxt">Archivo Central</span>
+        <span>•</span>
+        <span id="gestionTxt">Gestión</span>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-box"><div id="kpiTotal" class="kpi-num">0</div><div class="kpi-lbl">Total</div></div>
+        <div class="kpi-box"><div id="kpiActivos" class="kpi-num">0</div><div class="kpi-lbl">Activos</div></div>
+        <div class="kpi-box"><div id="kpiBajas" class="kpi-num">0</div><div class="kpi-lbl">Bajas</div></div>
+        <div class="kpi-box"><div id="kpiFallecidos" class="kpi-num">0</div><div class="kpi-lbl">Fallecidos</div></div>
+      </div>
+    </header>
+
+    <section class="controls-card" aria-label="Buscar y filtrar expedientes">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5"></path>
+        </svg>
+        <input id="searchInput" class="search-input" type="search" placeholder="Buscar por nombre, C.I., profesión..." autocomplete="off" />
+        <button id="clearBtn" class="clear-btn" type="button" aria-label="Limpiar búsqueda">×</button>
+      </div>
+      <div id="filterChips" class="chips" role="tablist">
+        <button class="chip active" type="button" data-filter="TODOS">Todos</button>
+        <button class="chip" type="button" data-filter="ACTIVO">Activos</button>
+        <button class="chip" type="button" data-filter="BAJA">Dados de baja</button>
+        <button class="chip" type="button" data-filter="FALLECIDO">Fallecidos</button>
+      </div>
+    </section>
+
+    <div class="results-meta">
+      <span id="resultsCount">Cargando...</span>
+      <span id="updatedBadge"></span>
+    </div>
+
+    <main id="cardsList" class="list"></main>
+
+    <footer class="footer-privacy">
+      🔒 <strong>Cifrado AES-256:</strong> los datos de esta caja están protegidos y solo se descifran con la llave del código QR físico.
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const state = {
+      data: { a: "SIGED — Visor de Cajas", c: "CAJA", e: "Archivo Central", g: "", updated: "", items: [] },
+      query: "",
+      filter: "TODOS"
+    };
+
+    const els = {
+      demoBanner: document.getElementById("demoBanner"),
+      demoBannerText: document.getElementById("demoBannerText"),
+      cajaBadge: document.getElementById("cajaBadge"),
+      asocTitle: document.getElementById("asocTitle"),
+      estanteTxt: document.getElementById("estanteTxt"),
+      gestionTxt: document.getElementById("gestionTxt"),
+      kpiTotal: document.getElementById("kpiTotal"),
+      kpiActivos: document.getElementById("kpiActivos"),
+      kpiBajas: document.getElementById("kpiBajas"),
+      kpiFallecidos: document.getElementById("kpiFallecidos"),
+      searchInput: document.getElementById("searchInput"),
+      clearBtn: document.getElementById("clearBtn"),
+      filterChips: document.getElementById("filterChips"),
+      resultsCount: document.getElementById("resultsCount"),
+      updatedBadge: document.getElementById("updatedBadge"),
+      cardsList: document.getElementById("cardsList"),
+      toast: document.getElementById("toast")
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toast.classList.remove("show"), 1800);
+    }
+    function setBanner(msg) {
+      if (!msg) { els.demoBanner.classList.add("hidden"); return; }
+      els.demoBannerText.textContent = msg;
+      els.demoBanner.classList.remove("hidden");
+    }
+    function normalizeText(str) {
+      return (str || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    }
+    function escapeHtml(str) {
+      return (str || "").toString().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function base64UrlToBytes(b64) {
+      const padded = b64.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64.length + 3) % 4);
+      const bin = atob(padded);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+    function base64ToBytes(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+    function statusLabel(st) {
+      if (st === "BAJA") return "Dado de baja";
+      if (st === "FALLECIDO") return "Fallecido";
+      return "Activo";
+    }
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("C.I. copiado: " + text)).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); showToast("C.I. copiado: " + text); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+
+    async function fetchCatalogEnvelopeFresh() {
+      const ts = Date.now();
+      const host = (window.location.hostname || "").toLowerCase();
+      if (host.endsWith(".github.io")) {
+        const owner = host.slice(0, -".github.io".length);
+        const segs = (window.location.pathname || "").split("/").filter(Boolean);
+        const repo = segs.length > 0 ? segs[0] : "";
+        if (owner && repo) {
+          try {
+            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/datos_cajas.enc.json?t=${ts}`;
+            const apiResp = await fetch(apiUrl, {
+              cache: "no-store",
+              headers: { "Accept": "application/vnd.github.raw+json" }
+            });
+            if (apiResp.ok) return await apiResp.json();
+          } catch (_) {
+            // Si la API alcanza límite o falla, usar el archivo publicado en GitHub Pages
+          }
+        }
+      }
+      const resp = await fetch("./datos_cajas.enc.json?t=" + ts, { cache: "no-store" });
+      if (!resp.ok) throw new Error("No se encontró el catálogo cifrado aún. Tocá 'Sincronizar en GitHub' desde SIGED.");
+      return await resp.json();
+    }
+
+    async function loadLiveEncryptedBox(slug, cajaParam, estanteParam, keyB64Url) {
+      const env = await fetchCatalogEnvelopeFresh();
+      const keyBytes = base64UrlToBytes(keyB64Url);
+      const iv = base64ToBytes(env.iv);
+      const dataBytes = base64ToBytes(env.d);
+      const cryptoKey = await crypto.subtle.importKey("raw", keyBytes, { name: "AES-GCM" }, false, ["decrypt"]);
+      const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, cryptoKey, dataBytes);
+      const catalog = JSON.parse(new TextDecoder().decode(plainBuf));
+      const box = (catalog.boxes && catalog.boxes[slug]) || null;
+      if (!box) {
+        throw new Error("Esta caja todavía no aparece en la última sincronización de SIGED.");
+      }
+      return {
+        a: box.a || slug.toUpperCase(),
+        c: cajaParam || "CAJA",
+        e: estanteParam || "Archivo Central",
+        g: box.g || "",
+        updated: catalog.updated || "",
+        items: box.items || []
+      };
+    }
+
+    async function decodeLegacyHash(hash) {
+      if (hash.startsWith("#z=") && typeof DecompressionStream !== "undefined") {
+        const bytes = base64UrlToBytes(hash.slice(3));
+        const ds = new DecompressionStream("gzip");
+        const text = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text();
+        return JSON.parse(text);
+      }
+      return null;
+    }
+
+    function renderHeader() {
+      const d = state.data;
+      const items = d.items || [];
+      const activos = items.filter(x => (x.st || "ACTIVO") === "ACTIVO").length;
+      const bajas = items.filter(x => x.st === "BAJA").length;
+      const fallecidos = items.filter(x => x.st === "FALLECIDO").length;
+
+      els.asocTitle.textContent = d.a || "ASOCIACIÓN / ARCHIVO";
+      els.cajaBadge.textContent = d.c || "CAJA";
+      els.estanteTxt.textContent = d.e || "Archivo Central";
+      els.gestionTxt.textContent = d.g ? ("Gestión " + d.g) : "Archivo SIGED";
+      els.updatedBadge.textContent = d.updated ? ("Act. " + d.updated) : "";
+
+      els.kpiTotal.textContent = items.length;
+      els.kpiActivos.textContent = activos;
+      els.kpiBajas.textContent = bajas;
+      els.kpiFallecidos.textContent = fallecidos;
+
+      const chipLabels = {
+        TODOS: `Todos (${items.length})`,
+        ACTIVO: `Activos (${activos})`,
+        BAJA: `Bajas (${bajas})`,
+        FALLECIDO: `Fallecidos (${fallecidos})`
+      };
+      els.filterChips.querySelectorAll(".chip").forEach(btn => {
+        const key = btn.dataset.filter;
+        btn.textContent = chipLabels[key] || btn.textContent;
+        btn.classList.toggle("active", state.filter === key);
+      });
+    }
+
+    function renderList(customEmptyMsg) {
+      const items = state.data.items || [];
+      const q = normalizeText(state.query.trim());
+      const filtered = items
+        .map((item, idx) => ({ ...item, idx: idx + 1, st: item.st || "ACTIVO" }))
+        .filter(item => {
+          if (state.filter !== "TODOS" && item.st !== state.filter) return false;
+          if (!q) return true;
+          return normalizeText(`${item.n} ${item.ci} ${item.pr} ${item.es} ${statusLabel(item.st)}`).includes(q);
+        });
+
+      els.resultsCount.textContent =
+        filtered.length === items.length
+          ? `Mostrando ${filtered.length} expediente(s)`
+          : `Mostrando ${filtered.length} de ${items.length} expediente(s)`;
+
+      if (filtered.length === 0) {
+        els.cardsList.innerHTML = `<div class="empty-state">${escapeHtml(customEmptyMsg || "No se encontraron prestadores con ese filtro.")}</div>`;
+        return;
+      }
+
+      els.cardsList.innerHTML = filtered.map(item => {
+        const ci = item.ci || "S/CI";
+        const prof = item.pr || "Sin profesión registrada";
+        const esp = item.es ? `<div class="prof-esp">Especialidad: ${escapeHtml(item.es)}</div>` : "";
+        return `
+          <article class="card estado-${escapeHtml(item.st)}">
+            <div class="card-top">
+              <div class="card-name"><span class="card-num">${item.idx}.</span>${escapeHtml(item.n)}</div>
+              <span class="status-badge status-${escapeHtml(item.st)}">${escapeHtml(statusLabel(item.st))}</span>
+            </div>
+            <div class="card-ci-row">
+              <span class="ci-text">C.I.: ${escapeHtml(ci)}</span>
+              <button class="copy-ci-btn" type="button" data-copy="${escapeHtml(ci)}">Copiar C.I.</button>
+            </div>
+            <div class="prof-box">
+              <div class="prof-title">${escapeHtml(prof)}</div>
+              ${esp}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    els.searchInput.addEventListener("input", () => {
+      state.query = els.searchInput.value;
+      els.clearBtn.classList.toggle("visible", state.query.length > 0);
+      renderList();
+    });
+    els.clearBtn.addEventListener("click", () => {
+      state.query = ""; els.searchInput.value = "";
+      els.clearBtn.classList.remove("visible"); els.searchInput.focus();
+      renderList();
+    });
+    els.filterChips.addEventListener("click", e => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      state.filter = btn.dataset.filter;
+      renderHeader(); renderList();
+    });
+    els.cardsList.addEventListener("click", e => {
+      const btn = e.target.closest(".copy-ci-btn");
+      if (!btn) return;
+      copyText(btn.dataset.copy || "");
+    });
+
+    async function init() {
+      const params = new URLSearchParams(window.location.search);
+      const hash = window.location.hash || "";
+
+      if (hash.startsWith("#k=") && params.get("c")) {
+        try {
+          setBanner("");
+          state.data = await loadLiveEncryptedBox(
+            params.get("c"),
+            params.get("n"),
+            params.get("e"),
+            hash.slice(3)
+          );
+          renderHeader();
+          renderList();
+        } catch (err) {
+          setBanner(err.message || "No se pudo descifrar la caja.");
+          renderHeader();
+          renderList("Escaneá un código QR generado desde SIGED para ver el contenido de la caja.");
+        }
+        return;
+      }
+
+      if (hash.startsWith("#z=")) {
+        const legacy = await decodeLegacyHash(hash);
+        if (legacy && Array.isArray(legacy.items)) {
+          setBanner("");
+          state.data = legacy;
+          renderHeader();
+          renderList();
+          return;
+        }
+      }
+
+      setBanner("Visor listo. Escaneá el código QR pegado en una caja de archivo de SIGED para abrir su contenido.");
+      renderHeader();
+      renderList("Esperando escaneo de un código QR de caja SIGED.");
+    }
+
+    window.addEventListener("hashchange", init);
+    init();
+  </script>
+</body>
+</html>
