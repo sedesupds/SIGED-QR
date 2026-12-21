@@ -531,40 +531,71 @@
       tick();
     }
 
-    function obtenerConfigEtapa(estado, esCarnet) {
+    function obtenerConfigEtapa(estado, esCarnet, etapaCarnet) {
       const st = (estado || "EN_ARMADO").toUpperCase();
       if (esCarnet) {
         const steps = [
-          { label: "1. Recepción de Expediente", desc: "Carpeta verificada en el Área de Medicina Tradicional · Constancia entregada" },
-          { label: "2. Firma SEDES Santa Cruz", desc: "Validación y firma institucional del Carnet Departamental SEDES" },
-          { label: "3. Acreditado", desc: "Acreditado · Nos comunicaremos contigo o a través de tu asociación para coordinar la entrega" }
+          { label: "1. Recepción de Expediente", desc: "Carpeta recibida y verificada en el Área de Medicina Tradicional" },
+          { label: "2. Emisión de Orden de Pago", desc: "Orden de pago emitida por el Área de Medicina Tradicional" },
+          { label: "3. Ventanilla Única del SEDES", desc: "Presentación del expediente y comprobante por el prestador en Ventanilla Única" },
+          { label: "4. Remisión a Medicina Tradicional", desc: "El SEDES deriva el expediente nuevamente a la Unidad de Medicina Tradicional" },
+          { label: "5. Solicitud de Firma de Credencial", desc: "El Área gestiona la firma oficial de la credencial ante Dirección SEDES" },
+          { label: "6. Acreditación y Entrega", desc: "Acreditado · Nos comunicaremos contigo o tu asociación para coordinar la entrega" }
         ];
-        if (st === "FINALIZADO_ACREDITADO") return {
-          steps, doneCount: 3, activeIndex: -1, percent: 100, chip: "★ Carnet Emitido", chipCls: "chip",
-          icon: "🎉", label: "Carnet SEDES emitido · Te contactaremos",
-          headline: "¡Felicidades! Tu Carnet SEDES ya está acreditado y emitido.",
-          subtext: "El Área de Medicina Tradicional (SEDES Santa Cruz) se comunicará contigo o a través de tu asociación para coordinar la entrega. No es necesario que pases antes por oficina.",
+        const ec = (etapaCarnet || "").toUpperCase() || (
+          st === "FINALIZADO_ACREDITADO" ? "ACREDITADO" :
+          st === "OBSERVADO" ? "OBSERVADO" :
+          st === "EVALUACION_COMITE" ? "VENTANILLA_SEDES" :
+          (st === "ENVIADO_SEDES" || st === "EN_MINISTERIO") ? "FIRMA_CREDENCIAL" :
+          "RECEPCION"
+        );
+        if (ec === "ACREDITADO" || st === "FINALIZADO_ACREDITADO") return {
+          steps, doneCount: 6, activeIndex: -1, percent: 100, chip: "★ Acreditado y Emitido", chipCls: "chip",
+          icon: "🎉", label: "Acreditación y entrega · Te contactaremos",
+          headline: "¡Felicidades! Tu Carnet SEDES ya está acreditado y listo.",
+          subtext: "El Área de Medicina Tradicional (SEDES Santa Cruz) se comunicará contigo o a través de tu asociación para coordinar la entrega.",
           obs: false, celebrate: true
         };
-        if (st === "OBSERVADO") return {
-          steps, doneCount: 1, activeIndex: 1, percent: 45, chip: "! Aclaración solicitada", chipCls: "chip chip-amber",
+        if (ec === "OBSERVADO" || st === "OBSERVADO") return {
+          steps, doneCount: 1, activeIndex: 1, percent: 35, chip: "! Aclaración solicitada", chipCls: "chip chip-amber",
           icon: "🔎", label: "Aclaración solicitada",
           headline: "Necesitamos una pequeña aclaración para continuar.",
-          subtext: "Se registró una observación posterior en tu trámite. Pasá por oficina con tu C.I.",
+          subtext: "Se registró una observación en tu trámite. Pasá por el Área de Medicina Tradicional con tu C.I.",
           obs: true, celebrate: false
         };
-        if (st === "EVALUACION_COMITE" || st === "ENVIADO_SEDES" || st === "EN_MINISTERIO") return {
-          steps, doneCount: 1, activeIndex: 1, percent: 68, chip: "Libro y Firmas SEDES", chipCls: "chip",
-          icon: "✍️", label: "Libro y Firmas SEDES",
-          headline: "¡Muy cerca! Tu Carnet SEDES está en libro y firmas.",
-          subtext: "Tu trámite ya avanza en firma institucional dentro del SEDES Santa Cruz.",
+        if (ec === "FIRMA_CREDENCIAL") return {
+          steps, doneCount: 4, activeIndex: 4, percent: 85, chip: "Firma de Credencial SEDES", chipCls: "chip",
+          icon: "✍️", label: "5. Solicitud de firma de credencial a SEDES",
+          headline: "¡Último paso! Tu credencial está en firma oficial del SEDES.",
+          subtext: "El Área de Medicina Tradicional ya solicitó la firma de tu credencial ante el SEDES Santa Cruz.",
+          obs: false, celebrate: false
+        };
+        if (ec === "REMISION_UMT") return {
+          steps, doneCount: 3, activeIndex: 3, percent: 68, chip: "Remisión a Medicina Tradicional", chipCls: "chip",
+          icon: "📨", label: "4. Remisión a Unidad de Medicina Tradicional",
+          headline: "¡Buen avance! El SEDES está remitiendo tu expediente a nuestra Unidad.",
+          subtext: "Tu trámite ya pasó por Ventanilla Única y está siendo derivado nuevamente al Área de Medicina Tradicional.",
+          obs: false, celebrate: false
+        };
+        if (ec === "VENTANILLA_SEDES") return {
+          steps, doneCount: 2, activeIndex: 2, percent: 50, chip: "Ventanilla Única SEDES", chipCls: "chip chip-sky",
+          icon: "🏛️", label: "3. Presentación en Ventanilla Única del SEDES",
+          headline: "Paso a tu cargo: presentá tu expediente en Ventanilla Única del SEDES.",
+          subtext: "Con tu orden de pago emitida, presentá tu carpeta en Ventanilla Única del SEDES para que la deriven a Medicina Tradicional.",
+          obs: false, celebrate: false
+        };
+        if (ec === "ORDEN_PAGO") return {
+          steps, doneCount: 1, activeIndex: 1, percent: 33, chip: "Orden de Pago Emitida", chipCls: "chip",
+          icon: "🧾", label: "2. Emisión de orden de pago",
+          headline: "Tu orden de pago está en emisión en el Área de Medicina Tradicional.",
+          subtext: "Recogé tu orden de pago en el Área para realizar el pago y presentar tu expediente en Ventanilla Única del SEDES.",
           obs: false, celebrate: false
         };
         return {
-          steps, doneCount: 1, activeIndex: 1, percent: 35, chip: "✓ Requisitos verificados", chipCls: "chip",
-          icon: "🌿", label: "Carpeta admitida · En progreso",
-          headline: "¡Vas por el camino correcto! Tu trámite está en progreso.",
-          subtext: "Tu carpeta ya cumplió todos los requisitos en el Área de Medicina Tradicional y fue admitida oficialmente.",
+          steps, doneCount: 0, activeIndex: 0, percent: 17, chip: "✓ Expediente recibido", chipCls: "chip",
+          icon: "🌿", label: "1. Recepción de expediente",
+          headline: "¡Tu expediente fue recibido en el Área de Medicina Tradicional!",
+          subtext: "Tu carpeta ingresó correctamente. El siguiente paso es la emisión de tu orden de pago por el Área.",
           obs: false, celebrate: false
         };
       }
@@ -688,7 +719,7 @@
         }
 
         const esCarnet = !!item.carnet;
-        const cfg = obtenerConfigEtapa(item.e, esCarnet);
+        const cfg = obtenerConfigEtapa(item.e, esCarnet, item.ec);
         document.getElementById("logoDiv").style.display = esCarnet ? "none" : "";
         document.getElementById("logoSlotMin").style.display = esCarnet ? "none" : "";
         document.getElementById("stripTitle").textContent = `${item.c} · ${item.n}`;
