@@ -670,24 +670,35 @@
 
     async function descargarArchivoCifrado() {
       const ts = Date.now();
-      // 1) Primero directo desde GitHub Pages (sin límites por IP, ideal para Wi-Fi compartido)
+      const host = (window.location.hostname || "").toLowerCase();
+      const pathParts = (window.location.pathname || "").split("/").filter(Boolean);
+      if (host.endsWith(".github.io") && pathParts.length >= 1) {
+        const user = host.slice(0, -".github.io".length);
+        const repo = pathParts[0];
+        // 1) Primero API de GitHub (dato en vivo ~1 s tras el guardado en SIGED)
+        try {
+          const rApi = await fetch(`https://api.github.com/repos/${encodeURIComponent(user)}/${encodeURIComponent(repo)}/contents/datos_tramites.enc.json?t=${ts}`, {
+            headers: { "Accept": "application/vnd.github.raw+json" },
+            cache: "no-store"
+          });
+          if (rApi.ok) return await rApi.json();
+        } catch (_) {}
+
+        // 2) Segundo raw.githubusercontent.com (sin límite de 60 req/h por IP y más rápido que Pages)
+        try {
+          const rRaw = await fetch(`https://raw.githubusercontent.com/${encodeURIComponent(user)}/${encodeURIComponent(repo)}/HEAD/datos_tramites.enc.json?t=${ts}`, {
+            cache: "no-store"
+          });
+          if (rRaw.ok) return await rRaw.json();
+        } catch (_) {}
+      }
+
+      // 3) Respaldo final desde GitHub Pages
       try {
         const r = await fetch("./datos_tramites.enc.json?t=" + ts, { cache: "no-store" });
         if (r.ok) return await r.json();
       } catch (_) {}
 
-      // 2) Respaldo desde API de GitHub por si Pages todavía está publicando
-      const host = window.location.hostname || "";
-      const pathParts = (window.location.pathname || "").split("/").filter(Boolean);
-      if (host.endsWith(".github.io") && pathParts.length >= 1) {
-        const user = host.replace(".github.io", "");
-        const repo = pathParts[0];
-        const r2 = await fetch(`https://api.github.com/repos/${user}/${repo}/contents/datos_tramites.enc.json?t=${ts}`, {
-          headers: { "Accept": "application/vnd.github.raw+json" },
-          cache: "no-store"
-        });
-        if (r2.ok) return await r2.json();
-      }
       throw new Error("No se pudo descargar el archivo de seguimiento. Intentá nuevamente en unos segundos.");
     }
 

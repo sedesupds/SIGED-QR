@@ -298,7 +298,14 @@
             });
             if (apiResp.ok) return await apiResp.json();
           } catch (_) {
-            // Si la API alcanza límite o falla, usar el archivo publicado en GitHub Pages
+            // Si la API alcanza límite de 60/h en Wi-Fi compartido, leer desde raw.githubusercontent.com
+          }
+          try {
+            const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/HEAD/datos_cajas.enc.json?t=${ts}`;
+            const rawResp = await fetch(rawUrl, { cache: "no-store" });
+            if (rawResp.ok) return await rawResp.json();
+          } catch (_) {
+            // Último respaldo: archivo publicado en GitHub Pages
           }
         }
       }
